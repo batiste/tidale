@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halves — hot seat</title>
+<style>
+  :root {
+    --bg: #15191d; --panel: #1f252b; --line: #343d45; --ink: #ece6d8; --soft: #9aa3a9; --gold: #e9c477;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 "Avenir Next", "Helvetica Neue", Arial, sans-serif; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: #2a3239; color: var(--ink); border-radius: 6px; padding: 6px 12px; }
+  button:hover { border-color: var(--gold); }
+  select { font: inherit; background: #2a3239; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+  header { display: flex; gap: 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+  .pill { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); }
+  .pill b { color: var(--ink); }
+  main { display: grid; grid-template-columns: 1fr 280px; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  h2 { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); margin: 14px 0 6px; }
+
+  /* board */
+  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .col { display: flex; flex-direction: column; gap: 4px; }
+  .col-name { text-align: center; font-weight: 700; padding: 4px; border-radius: 6px 6px 0 0; color: #111; }
+  .space { min-height: 96px; border: 2px solid; border-radius: 6px; padding: 6px; background: var(--panel); position: relative; }
+  .space .tag { font-size: 11px; color: var(--soft); display: flex; justify-content: space-between; }
+  .space .tag b { color: var(--ink); font-size: 15px; }
+  .space.danger { opacity: .45; border-style: dashed; }
+  .cubes { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+  .cubes .grp { display: flex; flex-wrap: wrap; gap: 2px; margin-right: 4px; }
+  .cube { width: 11px; height: 11px; border-radius: 2px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.35); }
+  .vs { text-align: center; font-size: 11px; color: var(--soft); padding: 2px 0; }
+  .vs.hot { color: var(--gold); font-weight: 700; }
+  .space.flash { outline: 3px solid var(--gold); }
+  .space.src { cursor: pointer; box-shadow: 0 0 0 2px #fff6; }
+  .space.src:hover { box-shadow: 0 0 0 3px #fff; }
+
+  /* cards */
+  .cards { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .card { width: 96px; height: 136px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; border: 2px solid #0008; box-shadow: 0 3px 8px #0006; background: #222; }
+  .half { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #111; position: relative; }
+  .half .lvl { position: absolute; top: 3px; left: 6px; font-size: 11px; font-weight: 700; opacity: .7; }
+  .half.bot .lvl { top: auto; bottom: 3px; }
+  .half .dots { font-size: 20px; letter-spacing: 2px; line-height: 1; }
+  .half .nm { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .half.bot { border-top: 2px dashed #0007; }
+  .playable .half:hover { filter: brightness(1.25); outline: 3px solid #fff; outline-offset: -3px; cursor: pointer; }
+  .takeable { cursor: pointer; }
+  .takeable:hover { outline: 3px solid var(--gold); }
+  .card.back { background: repeating-linear-gradient(45deg, #2a3239, #2a3239 6px, #232a30 6px, #232a30 12px); align-items: center; justify-content: center; color: var(--soft); font-size: 12px; }
+  .card.deck { cursor: pointer; }
+  .card.deck:hover { outline: 3px solid var(--gold); }
+  .card.upr { background: var(--gold); color: #111; align-items: center; justify-content: center; font-weight: 800; text-align: center; }
+  .hint { color: var(--gold); margin: 6px 0; min-height: 20px; }
+
+  /* players */
+  .pl { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: var(--panel); }
+  .pl.cur { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .pl .row1 { display: flex; justify-content: space-between; align-items: center; }
+  .pl .name { font-weight: 700; display: flex; gap: 6px; align-items: center; }
+  .pl .score { font-size: 20px; font-weight: 800; }
+  .track { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); margin-top: 3px; }
+  .track .bar { flex: 1; height: 7px; background: #0005; border-radius: 4px; overflow: hidden; }
+  .track .bar i { display: block; height: 100%; }
+  .track b { color: var(--ink); width: 22px; text-align: right; }
+  .log { font-size: 12px; color: var(--soft); max-height: 260px; overflow: auto; border-top: 1px solid var(--line); padding-top: 6px; }
+  .log div { padding: 2px 0; border-bottom: 1px solid #ffffff08; }
+
+  /* overlays */
+  .ov { position: fixed; inset: 0; background: #000c; display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .box { background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 20px 24px; max-width: 640px; width: 100%; max-height: 90vh; overflow: auto; }
+  .box h3 { margin: 0 0 10px; color: var(--gold); letter-spacing: .1em; text-transform: uppercase; }
+  .box table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .box td, .box th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  .setup-row { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+
+  /* rules */
+  .rules { max-width: 1200px; margin: 0 auto 40px; padding: 0 16px; }
+  .rules details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; }
+  .rules summary { cursor: pointer; font-weight: 700; color: var(--gold); letter-spacing: .1em; text-transform: uppercase; }
+  .rules h4 { margin: 14px 0 4px; color: var(--gold); }
+  .rules p, .rules li { color: #d8d2c4; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<section class="rules">
+<details id="rules">
+<summary>Rules (one page)</summary>
+<h4>Idea</h4>
+<p>A city on the edge of revolution. Each card has two halves: the top half feeds the <b>Upper</b> city (your Citizen), the bottom half the <b>Lower</b> city (your Outcast). You use one half and lose the other.</p>
+<h4>Components</h4>
+<ul>
+  <li>Board: 5 districts. Each has an Upper space and a Lower space.</li>
+  <li>60 cards. Each half shows a district colour and 1 to 3 dots. The two halves of a card add up to 4 dots (3/1, 2/2, 1/3).</li>
+  <li>3 Uprising cards.</li>
+  <li>Per player: 15 cubes, a Citizen track and an Outcast track.</li>
+</ul>
+<h4>Setup</h4>
+<p>Deal 3 cards to each player. Split the rest into 3 piles, shuffle 1 Uprising into the bottom half of each pile, then stack the piles. Lay out a row of 4 cards face up.</p>
+<h4>Turn</h4>
+<ol>
+  <li><b>Play</b> 1 card and choose a half: top half → Upper space of its colour, bottom half → Lower space of its colour. Put up to that many of your cubes there, each taken from your supply <b>or moved from any space on the board</b>.</li>
+  <li><b>Take</b> 1 card: from the row (then refill it) or from the top of the deck.</li>
+</ol>
+<h4>Uprising</h4>
+<p>When an Uprising card is revealed (into the row or from the deck), set it aside and draw a replacement. After the current turn ends:</p>
+<ol>
+  <li><b>Revolt.</b> In each district, the side (Upper or Lower) with fewer cubes falls: all its cubes go back to their owners (variant: each owner loses half, rounded up). On a tie, nothing falls.</li>
+  <li><b>Score</b> every space that still has cubes: most cubes 3, second 1. A tie for first: each tied player scores 1 and there is no second place. A tie for second: each scores 1. Upper spaces score on the Citizen track, Lower spaces on the Outcast track. The third Uprising scores double.</li>
+  <li><i>Variant, rulers step down:</i> on each space, the sole player with the most cubes takes back half of them (rounded up).</li>
+</ol>
+<h4>End</h4>
+<p>The game ends after the third Uprising. <b>Your score is your lower track.</b> Tie: the higher other track wins.</p>
+</details>
+</section>
+
+<script>
+const DISTRICTS = [
+  { name: "Forum", c: "#d4a23c" },
+  { name: "Bank", c: "#4f86bd" },
+  { name: "Den", c: "#c4574d" },
+  { name: "Foundry", c: "#7aa046" },
+  { name: "Lift", c: "#9472b8" },
+];
+const PCOL = ["#ff8c1a", "#3fd0ff", "#f2f2f2", "#ff5aa8"];
+const PNAME = ["Orange", "Cyan", "White", "Pink"];
+const SUPPLY = 15, HAND = 3, ROW = 4, UPRISINGS = 3;
+
+let setup = { n: 3, seats: ["human", "human", "bot", "bot"], revolt: "wipe", double: true, upkeep: false };
+let S = null;
+let showSetup = true;
+
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dots = (v) => "●".repeat(v);
+const pn = (i) => `<span class="sw" style="background:${PCOL[i]}"></span> ${S.players[i].name}`;
+
+function makeDeck() {
+  const deck = [];
+  for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (a !== b)
+    for (const [t, l] of [[3, 1], [2, 2], [1, 3]]) deck.push({ top: { d: a, v: t }, bot: { d: b, v: l } });
+  return shuffle(deck);
+}
+
+function newGame() {
+  const n = setup.n;
+  const players = [...Array(n)].map((_, i) => ({
+    name: setup.seats[i] === "bot" ? `${PNAME[i]} (bot)` : PNAME[i],
+    bot: setup.seats[i] === "bot", hand: [], cit: 0, out: 0, supply: SUPPLY,
+  }));
+  const deck = makeDeck();
+  players.forEach((p) => { p.hand = deck.splice(0, HAND); });
+  // 3 piles, an Uprising in the bottom half of each. Array end = top of deck.
+  const size = Math.ceil(deck.length / 3);
+  const piles = [deck.slice(0, size), deck.slice(size, 2 * size), deck.slice(2 * size)];
+  piles.forEach((p) => p.splice(Math.floor(Math.random() * (Math.floor(p.length / 2) + 1)), 0, { upr: true }));
+  S = {
+    players, cur: 0, phase: "play", deck: piles.flat(), row: [], pending: 0, upr: 0,
+    board: DISTRICTS.map(() => ({ up: Array(n).fill(0), low: Array(n).fill(0) })),
+    opt: { revolt: setup.revolt, double: setup.double, upkeep: setup.upkeep }, log: [], report: null, over: false,
+    curtain: false, flash: null, placing: null,
+  };
+  refillRow();
+  log("Game starts.");
+  S.curtain = needCurtain();
+  showSetup = false;
+  render();
+}
+
+function log(s) { S.log.unshift(s); S.log.length = Math.min(S.log.length, 60); }
+
+function drawDeck() {
+  while (S.deck.length) {
+    const c = S.deck.pop();
+    if (c.upr) { S.pending++; log("⚡ An Uprising is revealed! It resolves at the end of this turn."); continue; }
+    return c;
+  }
+  return null;
+}
+
+function refillRow() {
+  while (S.row.length < ROW) { const c = drawDeck(); if (!c) break; S.row.push(c); }
+}
+
+// ---------- rules core ----------
+function revolt(board, mode, players) {
+  return board.map((s, d) => {
+    const U = sum(s.up), L = sum(s.low);
+    const fell = U < L ? "up" : L < U ? "low" : null;
+    if (fell) s[fell] = s[fell].map((n, i) => {
+      const lose = mode === "wipe" ? n : Math.ceil(n / 2);
+      if (players) players[i].supply += lose;
+      return n - lose;
+    });
+    return { d, U, L, fell };
+  });
+}
+
+function scoreSpace(arr, hi, lo) {
+  const g = arr.map(() => 0);
+  const ids = arr.map((n, i) => [n, i]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]);
+  if (!ids.length) return g;
+  const leaders = ids.filter((x) => x[0] === ids[0][0]);
+  if (leaders.length > 1) { leaders.forEach((x) => (g[x[1]] = lo)); return g; }
+  g[ids[0][1]] = hi;
+  const rest = ids.slice(1);
+  if (rest.length) rest.filter((x) => x[0] === rest[0][0]).forEach((x) => (g[x[1]] = lo));
+  return g;
+}
+
+function scoreBoard(board, mult) {
+  const n = board[0].up.length, cit = Array(n).fill(0), out = Array(n).fill(0);
+  board.forEach((s) => {
+    scoreSpace(s.up, 3 * mult, mult).forEach((v, i) => (cit[i] += v));
+    scoreSpace(s.low, 3 * mult, mult).forEach((v, i) => (out[i] += v));
+  });
+  return { cit, out };
+}
+
+const multFor = (n) => (n === UPRISINGS && S.opt.double ? 2 : 1);
+const finalScore = (p) => Math.min(p.cit, p.out);
+
+function resolveUprising() {
+  const n = S.upr + 1, mult = multFor(n);
+  const before = S.board.map((s) => ({ up: [...s.up], low: [...s.low] }));
+  const rev = revolt(S.board, S.opt.revolt, S.players);
+  const sc = scoreBoard(S.board, mult);
+  S.players.forEach((p, i) => { p.cit += sc.cit[i]; p.out += sc.out[i]; });
+  if (S.opt.upkeep) S.board.forEach((s) => ["up", "low"].forEach((sd) => {
+    const arr = s[sd], mx = Math.max(...arr);
+    const leaders = arr.map((v, i) => (v === mx ? i : -1)).filter((i) => i >= 0);
+    if (mx <= 0 || leaders.length !== 1) return;
+    const i = leaders[0], lose = Math.ceil(arr[i] / 2);
+    arr[i] -= lose; S.players[i].supply += lose;
+  }));
+  S.upr = n;
+  S.report = { n, rev, sc, mult, before };
+  log(`⚡ Uprising ${n} resolved${mult > 1 ? " (double)" : ""}.`);
+}
+
+// ---------- turn flow ----------
+const clone = (b) => b.map((s) => ({ up: [...s.up], low: [...s.low] }));
+const spaceName = (d, side) => `${DISTRICTS[d].name} ${side === "up" ? "Upper" : "Lower"}`;
+
+// Where a cube for space (d, side) can come from: the supply, or any other space holding my cubes.
+function sources(board, me, supply, d, side) {
+  const out = supply > 0 ? ["supply"] : [];
+  board.forEach((s, dd) => ["up", "low"].forEach((sd) => {
+    if (s[sd][me] > 0 && !(dd === d && sd === side)) out.push({ d: dd, side: sd });
+  }));
+  return out;
+}
+
+function doPlay(ci, half) {
+  const p = S.players[S.cur];
+  const card = p.hand.splice(ci, 1)[0];
+  const h = card[half], lost = card[half === "top" ? "bot" : "top"];
+  const side = half === "top" ? "up" : "low";
+  S.placing = { d: h.d, side, left: h.v, n: h.v, moved: [], lost };
+  S.flash = `${h.d}-${side}`;
+  S.phase = "place";
+  // Nothing to choose when the supply is the only source.
+  if (!sources(S.board, S.cur, p.supply, h.d, side).some((s) => s !== "supply")) {
+    while (S.placing.left && p.supply) placeOne("supply");
+    finishPlace();
+  }
+}
+
+function placeOne(src) {
+  const pl = S.placing, p = S.players[S.cur];
+  if (src === "supply") p.supply--;
+  else { S.board[src.d][src.side][S.cur]--; pl.moved.push(spaceName(src.d, src.side)); }
+  S.board[pl.d][pl.side][S.cur]++;
+  pl.left--;
+}
+
+function placingDone() {
+  const pl = S.placing;
+  return pl.left <= 0 || !sources(S.board, S.cur, S.players[S.cur].supply, pl.d, pl.side).length;
+}
+
+function finishPlace() {
+  const pl = S.placing, p = S.players[S.cur], k = pl.n - pl.left;
+  const moved = pl.moved.length ? `, moved from ${pl.moved.join(", ")}` : "";
+  log(`${p.name}: ${k} cube${k === 1 ? "" : "s"} → ${spaceName(pl.d, pl.side)}${moved} (lost ${dots(pl.lost.v)} ${DISTRICTS[pl.lost.d].name}).`);
+  S.placing = null;
+  S.phase = "take";
+  if (!S.row.length && !S.deck.length) endTurn();
+}
+
+function doTake(where) {
+  const p = S.players[S.cur];
+  if (where === "deck") {
+    const c = drawDeck();
+    if (c) p.hand.push(c);
+    log(`${p.name} draws from the deck.`);
+  } else {
+    p.hand.push(S.row.splice(where, 1)[0]);
+    log(`${p.name} takes a card from the row.`);
+    refillRow();
+  }
+  endTurn();
+}
+
+function endTurn() {
+  if (S.pending > 0) { S.pending--; resolveUprising(); return; }
+  nextPlayer();
+}
+
+function closeReport() {
+  S.report = null;
+  if (S.upr >= UPRISINGS) { S.over = true; log("Game over."); return; }
+  if (S.pending > 0) { endTurn(); return; }
+  nextPlayer();
+}
+
+function nextPlayer() {
+  const n = S.players.length;
+  for (let k = 0; k < n; k++) {
+    S.cur = (S.cur + 1) % n;
+    if (S.players[S.cur].hand.length) { S.phase = "play"; S.curtain = needCurtain(); return; }
+  }
+  S.over = true; log("No cards left. Game over.");
+}
+
+function needCurtain() {
+  return !S.players[S.cur].bot && S.players.filter((p) => !p.bot).length > 1;
+}
+
+// ---------- bot ----------
+function evalBoard(board, me) {
+  const b = board.map((s) => ({ up: [...s.up], low: [...s.low] }));
+  revolt(b, S.opt.revolt);
+  const sc = scoreBoard(b, multFor(S.upr + 1));
+  const val = S.players.map((p, i) => { const c = p.cit + sc.cit[i], o = p.out + sc.out[i]; return Math.min(c, o) + 0.15 * (c + o); });
+  return val[me] - Math.max(...val.filter((_, i) => i !== me));
+}
+
+// Greedy, cube by cube: pick the source that leaves the best board (supply wins ties).
+function greedyPlace(board, me, d, side, n, supply) {
+  let b = clone(board), sup = supply;
+  const picks = [];
+  for (let k = 0; k < n; k++) {
+    let best = null;
+    for (const s of sources(b, me, sup, d, side)) {
+      const t = clone(b);
+      if (s !== "supply") t[s.d][s.side][me]--;
+      t[d][side][me]++;
+      const v = evalBoard(t, me) + (s === "supply" ? 0.05 : 0);
+      if (!best || v > best.v) best = { s, v, t };
+    }
+    if (!best) break;
+    b = best.t; if (best.s === "supply") sup--;
+    picks.push(best.s);
+  }
+  return { b, picks };
+}
+
+function placeValue(card, half, me) {
+  const h = card[half], side = half === "top" ? "up" : "low";
+  return evalBoard(greedyPlace(S.board, me, h.d, side, h.v, S.players[me].supply).b, me);
+}
+
+function botStep() {
+  const me = S.cur, p = S.players[me];
+  if (S.phase === "play") {
+    let best = null;
+    p.hand.forEach((c, ci) => ["top", "bot"].forEach((h) => {
+      const v = placeValue(c, h, me) + Math.random() * 0.4;
+      if (!best || v > best.v) best = { ci, h, v };
+    }));
+    doPlay(best.ci, best.h);
+  } else if (S.phase === "place") {
+    const pl = S.placing;
+    greedyPlace(S.board, me, pl.d, pl.side, pl.left, p.supply).picks.forEach(placeOne);
+    finishPlace();
+  } else {
+    const base = evalBoard(S.board, me);
+    let best = { w: "deck", v: base + 0.3 };
+    S.row.forEach((c, i) => {
+      const v = Math.max(placeValue(c, "top", me), placeValue(c, "bot", me)) + Math.random() * 0.3;
+      if (v > best.v) best = { w: i, v };
+    });
+    doTake(S.deck.length ? best.w : (S.row.length ? 0 : "deck"));
+  }
+  render();
+}
+
+function schedule() {
+  if (!S || showSetup || S.over || S.report || S.curtain) return;
+  if (S.players[S.cur].bot) setTimeout(botStep, 650);
+}
+
+// ---------- render ----------
+function cardHtml(c, cls = "", attrs = "") {
+  if (c.upr) return `<div class="card upr ${cls}">⚡<br>UPRISING</div>`;
+  const half = (h, pos) => `<div class="half ${pos}" data-h="${pos}" style="background:${DISTRICTS[h.d].c}">
+      <span class="lvl">${pos === "top" ? "▲ Upper" : "▼ Lower"}</span>
+      <span class="nm">${DISTRICTS[h.d].name}</span><span class="dots">${dots(h.v)}</span></div>`;
+  return `<div class="card ${cls}" ${attrs}>${half(c.top, "top")}${half(c.bot, "bot")}</div>`;
+}
+
+function spaceHtml(s, d, side, danger) {
+  const arr = s[side], tot = sum(arr);
+  const grps = arr.map((n, i) => n ? `<span class="grp" title="${S.players[i].name}: ${n}">${`<span class="cube" style="background:${PCOL[i]}"></span>`.repeat(n)}</span>` : "").join("");
+  const flash = S.flash === `${d}-${side}` ? "flash" : "";
+  const pl = S.placing, me = S.cur;
+  const src = pl && !S.players[me].bot && !S.curtain && arr[me] > 0 && !(pl.d === d && pl.side === side);
+  return `<div class="space ${danger ? "danger" : ""} ${flash} ${src ? "src" : ""}" style="border-color:${DISTRICTS[d].c}" ${src ? `data-act="src" data-d="${d}" data-side="${side}" title="Move one of your cubes from here"` : ""}>
+    <div class="tag"><span>${side === "up" ? "▲ Upper" : "▼ Lower"}</span><b>${tot}</b></div>
+    <div class="cubes">${grps}</div></div>`;
+}
+
+function boardHtml() {
+  return `<div class="board">${S.board.map((s, d) => {
+    const U = sum(s.up), L = sum(s.low);
+    const fall = U < L ? "up" : L < U ? "low" : null;
+    const vs = !U && !L ? "—" : fall === "up" ? "▲ Upper would fall" : fall === "low" ? "▼ Lower would fall" : "tie: both stand";
+    return `<div class="col"><div class="col-name" style="background:${DISTRICTS[d].c}">${DISTRICTS[d].name}</div>
+      ${spaceHtml(s, d, "up", fall === "up")}
+      <div class="vs ${fall ? "hot" : ""}">${vs}</div>
+      ${spaceHtml(s, d, "low", fall === "low")}</div>`;
+  }).join("")}</div>`;
+}
+
+function playersHtml() {
+  const max = Math.max(10, ...S.players.flatMap((p) => [p.cit, p.out]));
+  return S.players.map((p, i) => `<div class="pl ${i === S.cur && !S.over ? "cur" : ""}">
+    <div class="row1"><span class="name"><span class="sw" style="background:${PCOL[i]}"></span>${p.name}</span><span class="score" title="Score = lower track">${finalScore(p)}</span></div>
+    <div class="track">▲ Citizen <span class="bar"><i style="width:${(p.cit / max) * 100}%;background:${PCOL[i]}"></i></span><b>${p.cit}</b></div>
+    <div class="track">▼ Outcast <span class="bar"><i style="width:${(p.out / max) * 100}%;background:${PCOL[i]};opacity:.6"></i></span><b>${p.out}</b></div>
+    <div class="track">cubes ${p.supply}/${SUPPLY} · hand ${p.hand.length}</div></div>`).join("");
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (showSetup || !S) { app.innerHTML = setupHtml(); return; }
+  const p = S.players[S.cur];
+  const human = !p.bot && !S.over;
+  const showHand = human && !S.curtain;
+  let hint = "";
+  if (S.over) hint = "Game over.";
+  else if (p.bot) hint = `${p.name} is thinking…`;
+  else if (S.phase === "play") hint = `${p.name}: click the half of a card you want to play.`;
+  else if (S.phase === "place") hint = `${p.name}: put ${S.placing.left} more cube${S.placing.left === 1 ? "" : "s"} on ${spaceName(S.placing.d, S.placing.side)}.
+      Click a space with your cubes to move one, or
+      ${p.supply ? `<button data-act="supply">take from supply (${p.supply})</button>` : "(supply empty)"}
+      <button data-act="done">Done</button>`;
+  else hint = `${p.name}: take a card from the row or the deck.`;
+
+  const handHtml = showHand
+    ? p.hand.map((c, i) => cardHtml(c, S.phase === "play" ? "playable" : "", `data-act="play" data-i="${i}"`)).join("")
+    : p.hand.map(() => `<div class="card back">hidden</div>`).join("");
+  const canTake = human && S.phase === "take" && !S.curtain;
+  const rowHtml = S.row.map((c, i) => cardHtml(c, canTake ? "takeable" : "", canTake ? `data-act="take" data-i="${i}"` : "")).join("");
+  const deckHtml = `<div class="card back ${canTake && S.deck.length ? "deck" : ""}" ${canTake && S.deck.length ? 'data-act="take" data-i="deck"' : ""}>Deck<br>${S.deck.length}</div>`;
+
+  app.innerHTML = `
+  <header><h1>Halves</h1>
+    <span class="pill">Uprisings <b>${S.upr}/${UPRISINGS}</b></span>
+    <span class="pill">Next scores <b>${multFor(Math.min(S.upr + 1, UPRISINGS)) > 1 ? "double" : "3 / 1"}</b></span>
+    <span class="pill">Revolt <b>${S.opt.revolt === "wipe" ? "wipe" : "halve"}</b></span>
+    ${S.opt.upkeep ? '<span class="pill">Rulers <b>step down</b></span>' : ""}
+    <span style="flex:1"></span>
+    <button data-act="rules">Rules</button><button data-act="setup">New game</button></header>
+  <main><div>
+    ${boardHtml()}
+    <h2>Row &amp; deck</h2><div class="cards">${rowHtml}${deckHtml}</div>
+    <h2>Hand — ${p.name}</h2><div class="hint">${hint}</div><div class="cards">${handHtml}</div>
+  </div><aside>
+    <h2>Players (score = lower track)</h2>${playersHtml()}
+    <h2>Log</h2><div class="log">${S.log.map((l) => `<div>${l}</div>`).join("")}</div>
+  </aside></main>
+  ${S.curtain ? `<div class="ov"><div class="box" style="text-align:center"><h3>Pass the device</h3><p>${pn(S.cur)}, your turn.</p><button data-act="reveal">Show my hand</button></div></div>` : ""}
+  ${S.report ? reportHtml() : ""}
+  ${S.over && !S.report ? overHtml() : ""}`;
+  schedule();
+}
+
+function reportHtml() {
+  const r = S.report;
+  const rows = r.rev.map((x) => `<tr><td><span class="sw" style="background:${DISTRICTS[x.d].c}"></span> ${DISTRICTS[x.d].name}</td>
+    <td>▲ ${x.U} vs ▼ ${x.L}</td><td>${x.fell === "up" ? "Upper falls" : x.fell === "low" ? "Lower falls" : "both stand"}</td></tr>`).join("");
+  const sc = S.players.map((p, i) => `<tr><td>${pn(i)}</td><td>+${r.sc.cit[i]} ▲</td><td>+${r.sc.out[i]} ▼</td><td>${p.cit} / ${p.out} → <b>${finalScore(p)}</b></td></tr>`).join("");
+  return `<div class="ov"><div class="box"><h3>⚡ Uprising ${r.n}${r.mult > 1 ? " — double" : ""}</h3>
+    <table><tr><th>District</th><th>Cubes</th><th>Revolt</th></tr>${rows}</table><br>
+    <table><tr><th>Player</th><th>Citizen</th><th>Outcast</th><th>Tracks → score</th></tr>${sc}</table><br>
+    <button data-act="report">${r.n >= UPRISINGS ? "See final result" : "Continue"}</button></div></div>`;
+}
+
+function overHtml() {
+  const rank = S.players.map((p, i) => ({ p, i })).sort((a, b) => finalScore(b.p) - finalScore(a.p) || Math.max(b.p.cit, b.p.out) - Math.max(a.p.cit, a.p.out));
+  return `<div class="ov"><div class="box"><h3>Final result</h3><table>
+    <tr><th></th><th>Player</th><th>Citizen</th><th>Outcast</th><th>Score</th></tr>
+    ${rank.map((x, k) => `<tr><td>${k + 1}</td><td>${pn(x.i)}</td><td>${x.p.cit}</td><td>${x.p.out}</td><td><b>${finalScore(x.p)}</b></td></tr>`).join("")}
+    </table><br><button data-act="close-over">Look at the board</button> <button data-act="setup">New game</button></div></div>`;
+}
+
+function setupHtml() {
+  const seats = [...Array(setup.n)].map((_, i) => `<div class="setup-row"><span class="sw" style="background:${PCOL[i]}"></span> ${PNAME[i]}
+    <select data-set="seat" data-i="${i}"><option value="human" ${setup.seats[i] === "human" ? "selected" : ""}>Human</option><option value="bot" ${setup.seats[i] === "bot" ? "selected" : ""}>Bot</option></select></div>`).join("");
+  return `<div class="ov"><div class="box"><h3>Halves — new game</h3>
+    <div class="setup-row">Players ${[2, 3, 4].map((n) => `<button data-act="n" data-i="${n}" style="${setup.n === n ? "border-color:var(--gold);color:var(--gold)" : ""}">${n}</button>`).join("")}</div>
+    ${seats}
+    <div class="setup-row">Revolt <select data-set="revolt"><option value="wipe" ${setup.revolt === "wipe" ? "selected" : ""}>wipe the smaller side</option><option value="halve" ${setup.revolt === "halve" ? "selected" : ""}>smaller side loses half</option></select></div>
+    <div class="setup-row"><label><input type="checkbox" data-set="double" ${setup.double ? "checked" : ""}> Third Uprising scores double</label></div>
+    <div class="setup-row"><label><input type="checkbox" data-set="upkeep" ${setup.upkeep ? "checked" : ""}> Rulers step down (each space's leader takes back half after scoring)</label></div>
+    <br><button data-act="start">Start</button> ${S ? '<button data-act="back">Back to game</button>' : ""}</div></div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  const a = t.dataset.act, i = t.dataset.i;
+  if (a === "play") {
+    const h = e.target.closest("[data-h]");
+    if (!h || S.phase !== "play" || S.players[S.cur].bot || S.curtain) return;
+    doPlay(+i, h.dataset.h);
+  } else if (a === "take") doTake(i === "deck" ? "deck" : +i);
+  else if (a === "src" || a === "supply") {
+    if (S.phase !== "place" || S.players[S.cur].bot) return;
+    placeOne(a === "supply" ? "supply" : { d: +t.dataset.d, side: t.dataset.side });
+    if (placingDone()) finishPlace();
+  } else if (a === "done") { if (S.phase === "place") finishPlace(); }
+  else if (a === "reveal") S.curtain = false;
+  else if (a === "report") closeReport();
+  else if (a === "close-over") { S.over = true; S.report = null; document.querySelector(".ov")?.remove(); return; }
+  else if (a === "rules") { const r = document.getElementById("rules"); r.open = true; r.scrollIntoView({ behavior: "smooth" }); return; }
+  else if (a === "setup") showSetup = true;
+  else if (a === "back") showSetup = false;
+  else if (a === "n") setup.n = +i;
+  else if (a === "start") { newGame(); return; }
+  render();
+});
+
+document.addEventListener("change", (e) => {
+  const t = e.target, k = t.dataset.set;
+  if (k === "seat") setup.seats[+t.dataset.i] = t.value;
+  else if (k === "revolt") setup.revolt = t.value;
+  else if (k === "double") setup.double = t.checked;
+  else if (k === "upkeep") setup.upkeep = t.checked;
+});
+
+render();
+</script>
+</body>
+</html>

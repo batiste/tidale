@@ -1,0 +1,42 @@
+# Halves — post-mortem
+
+Status: parked (2026-11-26). Rules and hot seat: index.html.
+
+## Idea
+
+Aeropolis cut to the bone, in the spirit of Knizia. Every card has two halves, a colour and 1 to 3 dots each,
+and the two halves add up to 4. You play one half: the top puts cubes on a district's Upper space (Citizen),
+the bottom on a Lower space (Outcast). Hand of 3, take from a row of 4 or the deck. Three Uprisings are hidden
+in the deck: in each district the smaller side falls, then every space scores 3 / 1 on its track.
+Your score is your lower track.
+
+## What did not work
+
+- The two-halves choice is not a choice. With values adding up to 4, you play the big half almost every time:
+  3 cubes beat 1 cube, and the half you give up is too small to hurt. The only real question is "where do I want
+  cubes", which the big number answers for you.
+- Both halves give the same kind of thing (cubes) at once. Nothing distinguishes a top from a bottom except the
+  space, so a half is a location, not a trade-off.
+- A first draft ran players out of cubes: winners kept their cubes on the board, and for the rest of the game
+  they played cards for nothing. Moving your own cubes from the board fixed it, but turns became "add cubes
+  to the biggest number" with some shuffling around.
+- The revolt almost always fires (about 90% of districts fall at each Uprising, in bot games). Ties are too
+  rare for "both sides stand" to be something you play for.
+- About 10 turns per player at 4 players: well short of an hour.
+
+## Worth keeping
+
+- Reasonably simple: the rules fit on a page, and the cards have no text, just a colour and dots.
+- The board carries the interaction: every district is a tug-of-war between the Upper and the Lower city,
+  and the same player is often on both sides.
+- Upper vs Lower in the same column as the Uprising's test ("the smaller side falls") reads at a glance.
+- Moving your own cubes from anywhere: one rule, no exception, and pulling out can make a side fall.
+- Uprising cards hidden in the bottom half of each third of the deck: even epochs, a timing you can't predict.
+- Tooling: one-file hot seat plus a headless bot run was enough to see the numbers in minutes.
+
+## Lesson for the series
+
+A card with two halves is only a choice if the halves are different in kind or come at a cost: one gives
+something now and the other later, one is strong but costs you on the Spire, or a tucked half that persists
+(as in the Aeropolis reference, where a side keeps activating). Two halves of the same currency, with a fixed
+sum, collapse into "play the bigger number".
